@@ -1,0 +1,795 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Français Rush</title>
+<meta name="claude:search" content="Ein Französisch-Lernspiel fürs Handy: Wörter und Sätze aus Essen, Reise, Alltag und Redewendungen, mit Herzen, Zeitbalken, Streak und Level. Mal wählt man die richtige Antwort, mal tippt man sie selbst, und falsche Wörter kommen öfter wieder. Dunkles Layout in Blau, Weiß und Rot.">
+<style>
+:root{--bg:#10131c;--card:#1b2030;--line:#2b3347;--tx:#f2f4f8;--mut:#8e98ae;--bl:#3b6bff;--rd:#ff4d5e;--ok:#35d07f}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:var(--bg);color:var(--tx);font-family:system-ui,sans-serif;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+body{max-width:520px;margin:0 auto;padding:14px 14px 40px;background:radial-gradient(ellipse at 50% -10%,#1d2a58 0%,var(--bg) 55%)}
+.tri{display:flex;height:5px;border-radius:9px;overflow:hidden;margin-bottom:14px}.tri i{flex:1}.tri i:nth-child(1){background:var(--bl)}.tri i:nth-child(2){background:#fff}.tri i:nth-child(3){background:var(--rd)}
+h1{margin:0;font-size:30px;letter-spacing:-.01em}
+.sub{color:var(--mut);font-size:14px;margin:2px 0 14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.chip{border:1px solid var(--line);background:transparent;color:var(--tx);border-radius:99px;padding:8px 14px;font:inherit;font-size:14px}
+.chip.on{background:var(--bl);border-color:var(--bl);font-weight:700}
+.big{width:100%;border:0;border-radius:14px;padding:16px;font:inherit;font-size:18px;font-weight:800;color:#fff;background:linear-gradient(90deg,var(--bl),#6a4dff);margin-top:6px}
+.big.alt{background:var(--card);border:1px solid var(--line);font-weight:600;font-size:15px;color:var(--mut)}
+.stats{display:flex;justify-content:space-between;align-items:center;font-size:14px;color:var(--mut)}
+.stats b{color:var(--tx);font-size:17px}
+#xpbar{height:8px;background:var(--line);border-radius:9px;overflow:hidden;margin-top:8px}#xpbar i{display:block;height:100%;background:linear-gradient(90deg,var(--bl),var(--rd));width:0;transition:width .3s}
+#top{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-weight:700}
+#hearts{font-size:20px;letter-spacing:3px;color:var(--rd)}
+#tm{height:8px;background:var(--line);border-radius:9px;overflow:hidden;margin-bottom:14px}#tmf{height:100%;width:100%;background:var(--ok)}
+#q{font-size:13px;color:var(--mut);text-transform:uppercase;letter-spacing:.1em}
+#w{font-size:34px;font-weight:800;margin:6px 0 4px;line-height:1.15;word-break:break-word}
+#spk{background:var(--card);border:1px solid var(--line);color:var(--tx);border-radius:10px;padding:6px 12px;font:inherit;font-size:14px}
+.opt{display:block;width:100%;text-align:left;background:var(--card);border:2px solid var(--line);border-radius:14px;padding:15px;margin-top:10px;color:var(--tx);font:inherit;font-size:18px}
+.opt.good{border-color:var(--ok);background:#12301f}.opt.bad{border-color:var(--rd);background:#3a1620}
+#ti{width:100%;font:inherit;font-size:20px;padding:14px;border-radius:14px;border:2px solid var(--line);background:var(--card);color:var(--tx);margin-top:12px}
+#fb{min-height:48px;margin-top:12px;font-weight:700;font-size:17px}
+#fb.good{color:var(--ok)}#fb.bad{color:var(--rd)}
+.hide{display:none}
+.sc{font-size:54px;font-weight:800;margin:6px 0}
+.pill{display:inline-block;background:var(--card);border:1px solid var(--line);border-radius:99px;padding:5px 12px;margin:3px;font-size:14px}
+@keyframes sh{20%{transform:translateX(-8px)}60%{transform:translateX(8px)}}.shake{animation:sh .25s}
+@keyframes pop{50%{transform:scale(1.06)}}.pop{animation:pop .25s}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="tri"><i></i><i></i><i></i></div>
+<div id="tonmsg" class="sub" style="color:var(--rd);font-weight:700"></div>
+
+<div id="menu">
+  <h1>Français Rush</h1>
+  <div class="sub">Lern Französisch im Arcade-Stil</div>
+  <div class="sub" id="cloud" style="margin-top:-8px">Cloud-Speicher: verbinde …</div>
+  <div class="card">
+    <div class="stats"><span>Level <b id="lv">1</b> &nbsp; <span id="ttl"></span></span><span><b id="xp">0</b> XP</span></div>
+    <div id="xpbar"><i id="xpf"></i></div>
+    <div class="stats" style="margin-top:10px"><span>Gelernte Wörter: <b id="learned">0</b> / <span id="total"></span></span><span>Bester Streak: <b id="bs">0</b></span></div>
+  </div>
+  <div class="card">
+    <div style="margin-bottom:8px;font-weight:700">Thema</div>
+    <div class="row" id="cats"></div>
+    <div id="subsbox" class="hide"><div style="margin:12px 0 8px;font-weight:700">Unterthema</div><div class="row" id="subs"></div></div>
+  </div>
+  <div class="card"><div style="margin-bottom:8px;font-weight:700">Richtung</div><div class="row" id="dirs"></div></div>
+  <button class="big" id="go">Los geht's</button>
+  <button class="big alt" id="wk" style="color:var(--tx)">Fehlerwörter wiederholen</button>
+  <button class="big alt" id="bwordle" style="color:var(--tx)">Wordle</button>
+  <button class="big alt" id="bmem" style="color:var(--tx)">Memory</button>
+  <button class="big alt" id="bclz" style="color:var(--tx)">Lückentext</button>
+  <button class="big alt" id="lern" style="color:var(--tx)">Wörter lernen und abschreiben</button>
+  <div class="card" style="margin-top:12px"><div style="font-weight:700;margin-bottom:4px">Sicherungscode</div><div class="sub">Für den Fall, dass das Speichern nicht klappt: Code erzeugen, kopieren und in Notizen speichern. Später hier einfügen und laden.</div><textarea id="bk" rows="3" style="width:100%;font:inherit;font-size:14px;padding:10px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--tx)"></textarea><div class="row" style="margin-top:8px"><button class="chip" id="bkget">Code erzeugen</button><button class="chip" id="bkset">Code laden</button></div><div class="sub" id="bkm" style="margin:8px 0 0"></div></div>
+  <button class="big alt" id="rs">Fortschritt zurücksetzen</button>
+</div>
+
+<div id="game" class="hide">
+  <div id="top"><span id="hearts"></span><span id="sk"></span><span id="pt"></span></div>
+  <div id="tm"><div id="tmf"></div></div>
+  <div class="card" id="box">
+    <div id="q"></div>
+    <div id="w"></div>
+    <button id="spk">Anhören</button>
+    <div id="opts"></div>
+    <input id="ti" class="hide" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Auf Französisch tippen…">
+    <button class="big hide" id="ok">Prüfen</button>
+    <div id="fb"></div>
+  </div>
+</div>
+
+<div id="learn" class="hide">
+  <div class="row" style="margin-bottom:10px"><button class="chip" id="lback">Zurück</button><button class="chip on" id="ltl">Liste</button><button class="chip" id="ltc">Abschreiben</button></div>
+  <div class="sub" id="lhead"></div>
+  <div id="llistbox">
+    <div class="row" style="margin-bottom:10px"><button class="chip" id="lhide">Deutsch verdecken</button></div>
+    <div id="llist"></div>
+  </div>
+  <div id="lcopy" class="hide">
+    <div class="card">
+      <div id="cprog" class="sub"></div>
+      <div id="cw" style="font-size:30px;font-weight:800;line-height:1.15;word-break:break-word"></div>
+      <div id="cg" style="color:var(--mut);margin:6px 0 10px"></div>
+      <div class="row"><button class="chip" id="cspk">Anhören</button><button class="chip" id="cskip">Überspringen</button></div>
+      <input id="cti" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Abschreiben…" style="width:100%;font:inherit;font-size:20px;padding:14px;border-radius:14px;border:2px solid var(--line);background:var(--bg);color:var(--tx);margin-top:12px">
+      <div id="cfb" style="min-height:26px;margin-top:10px;font-weight:700;color:var(--ok)"></div>
+    </div>
+  </div>
+</div>
+
+<div id="mini" class="hide">
+  <div class="row" style="margin-bottom:10px"><button class="chip" id="mback">Zurück</button></div>
+  <h2 id="mt" style="margin:0 0 4px"></h2>
+  <div class="sub" id="ms"></div>
+  <div id="mb"></div>
+</div>
+
+<div id="end" class="hide">
+  <div class="card" style="text-align:center">
+    <div id="et" style="font-size:20px;font-weight:800"></div>
+    <div class="sc" id="es"></div>
+    <div id="ed" class="sub"></div>
+  </div>
+  <div class="card"><div style="font-weight:700;margin-bottom:6px">Nochmal üben</div><div id="miss"></div></div>
+  <button class="big" id="again">Nächste Runde</button>
+  <button class="big alt" id="home">Zurück zum Menü</button>
+</div>
+
+<script>
+const V=[
+['le pain','das Brot','Essen'],['le fromage','der Käse','Essen'],['la pomme','der Apfel','Essen'],['l\'eau','das Wasser','Essen'],['le lait','die Milch','Essen'],['le vin','der Wein','Essen'],['la viande','das Fleisch','Essen'],['le poulet','das Hähnchen','Essen'],['le poisson','der Fisch','Essen'],['le gâteau','der Kuchen','Essen'],['la fraise','die Erdbeere','Essen'],['le petit déjeuner','das Frühstück','Essen'],['le déjeuner','das Mittagessen','Essen'],['le dîner','das Abendessen','Essen'],['l\'addition','die Rechnung','Essen'],['la boisson','das Getränk','Essen'],['le café','der Kaffee','Essen'],['le sucre','der Zucker','Essen'],['l\'œuf','das Ei','Essen'],['la soupe','die Suppe','Essen'],
+['la gare','der Bahnhof','Reise'],['l\'aéroport','der Flughafen','Reise'],['la plage','der Strand','Reise'],['la mer','das Meer','Reise'],['l\'hôtel','das Hotel','Reise'],['la chambre','das Zimmer','Reise'],['le billet','das Ticket','Reise'],['la valise','der Koffer','Reise'],['la ville','die Stadt','Reise'],['le train','der Zug','Reise'],['l\'avion','das Flugzeug','Reise'],['la rue','die Straße','Reise'],['la piscine','das Schwimmbad','Reise'],['la montagne','der Berg','Reise'],['le passeport','der Reisepass','Reise'],
+['la maison','das Haus','Alltag'],['l\'ami','der Freund','Alltag'],['la famille','die Familie','Alltag'],['le travail','die Arbeit','Alltag'],['le temps','die Zeit','Alltag'],['l\'argent','das Geld','Alltag'],['la voiture','das Auto','Alltag'],['le téléphone','das Handy','Alltag'],['le livre','das Buch','Alltag'],['l\'école','die Schule','Alltag'],['la fête','die Party','Alltag'],['le jour','der Tag','Alltag'],['la nuit','die Nacht','Alltag'],['la semaine','die Woche','Alltag'],['le frère','der Bruder','Alltag'],['la mère','die Mutter','Alltag'],['le père','der Vater','Alltag'],['le chien','der Hund','Alltag'],['le chat','die Katze','Alltag'],['le sport','der Sport','Alltag'],
+['Bonjour','Guten Tag','Sätze'],['Salut','Hi','Sätze'],['Merci beaucoup','Vielen Dank','Sätze'],['S\'il vous plaît','Bitte','Sätze'],['Excusez-moi','Entschuldigung','Sätze'],['Je ne comprends pas','Ich verstehe nicht','Sätze'],['Comment ça va ?','Wie geht es dir?','Sätze'],['Je m\'appelle Max','Ich heiße Max','Sätze'],['Où est la gare ?','Wo ist der Bahnhof?','Sätze'],['Combien ça coûte ?','Was kostet das?','Sätze'],['Je voudrais un café','Ich möchte einen Kaffee','Sätze'],['Parlez-vous anglais ?','Sprechen Sie Englisch?','Sätze'],['À bientôt','Bis bald','Sätze'],['Bonne nuit','Gute Nacht','Sätze'],['J\'ai faim','Ich habe Hunger','Sätze'],['J\'ai soif','Ich habe Durst','Sätze'],['De rien','Gern geschehen','Sätze'],['Pas de problème','Kein Problem','Sätze'],['Enchanté','Freut mich','Sätze'],['Je suis fatigué','Ich bin müde','Sätze']
+];
+const B1=`#Grenzen
+au-delà des frontières|jenseits der Grenzen
+un parcours|eine Strecke; eine Runde
+C'était comment tes vacances ?|Wie waren deine Ferien?
+dans quel pays|in welchem Land
+un pays|ein Land
+Le lac Léman se trouve en Suisse.|Der Genfer See liegt in der Schweiz.
+un chanteur|ein Sänger
+une chanteuse|eine Sängerin
+belge|belgisch
+suisse|schweizerisch
+#Freunde
+entre potes|unter Freunden
+un pote|ein Freund; ein Kumpel (ugs.)
+le meilleur ami|der beste Freund
+la meilleure amie|die beste Freundin
+un club|ein Klub; ein Verein
+bon|gut
+faire la fête|feiern
+discuter|sich unterhalten; diskutieren
+la confiance|das Vertrauen
+Les amis sont plus proches que les copains.|Die Amis stehen einem näher als die Copains.
+un réseau social|ein soziales Netzwerk
+une soirée|ein Abend (im Verlauf)
+Qu'est-ce que vous en pensez ?|Was denkt ihr darüber?
+#Gefühle & Alltag
+amoureux|verliebt
+content|zufrieden; glücklich
+seul|allein
+un coin|eine Ecke
+jaloux|eifersüchtig
+agressif|aggressiv
+Il se dispute avec les autres.|Er streitet sich mit den anderen.
+fatigué|müde
+le métro|die Metro; die U-Bahn
+courageux|mutig
+Tu peux me faire confiance.|Du kannst mir vertrauen.
+à la sortie du collège|am Ende des Unterrichts; nach der Schule
+Elle leur a fait une mauvaise surprise.|Sie hat ihnen eine böse Überraschung bereitet.
+Elle leur a donné une interro.|Sie hat sie eine Klassenarbeit schreiben lassen.
+C'était hyper difficile.|Das war super schwer.
+avoir de la chance|Glück haben
+malade|krank
+toi|du (betont)
+Ça a marché ?|Hat's geklappt? (ugs.)
+ce soir|heute Abend
+À demain !|Bis morgen!
+trouver que|finden, dass
+en ce moment|zurzeit
+Ah, bon ?|Ach ja?; Wirklich?
+Je n'ai rien remarqué.|Ich habe nichts bemerkt.
+rien|nichts
+remarquer|bemerken
+Si.|Doch.
+Il a changé.|Er hat sich verändert.
+changer|ändern; (sich) verändern
+Il faut lui demander.|Wir müssen ihn fragen.
+pas encore|noch nicht
+Arrête !|Jetzt hör aber auf!
+Laisse-moi !|Lass mich (in Ruhe)!
+#Nachrichten
+Qu'est-ce qui ne va pas ?|Was ist los (mit dir)?
+Tu ne rigoles plus comme avant.|Du bist nicht mehr so lustig wie früher.
+ne plus|nicht mehr
+Tu es fâché contre nous ?|Bist du sauer auf uns?
+recevoir|bekommen; erhalten
+anonyme|anonym
+une insulte|eine Beleidigung
+effacer|löschen
+Il faut les garder.|Du musst sie aufbewahren/aufheben.
+garder|behalten; aufbewahren
+un avis|eine Meinung; eine Ansicht
+Aucune idée.|Keine Ahnung.
+parler|sprechen
+C'est grave.|Das ist schlimm.
+Il faut réagir.|Wir müssen reagieren.
+être en colère|wütend sein
+une discussion|ein Gespräch
+ignorer|ignorieren; unbeachtet lassen
+un message|eine Mitteilung; eine Nachricht
+N'importe quoi !|Quatsch!; Blödsinn!
+en tout cas|jedenfalls; auf jeden Fall
+Maintenant, vous savez tout.|Jetzt wisst ihr alles.
+C'est dingue !|Das ist unglaublich/verrückt. (ugs.)
+Il faut trouver qui c'est.|Wir müssen herausfinden, wer das ist.
+dire|sagen
+impossible|unmöglich
+changer de numéro|die Telefonnummer ändern
+Pas question.|Das kommt nicht in Frage.
+#Mobbing
+C'est du harcèlement.|Das ist Mobbing.
+lâche|feige
+un tutu|ein Tutu; ein Ballettröckchen
+Très marrant !|Sehr witzig! (ironisch)
+une star|ein Star
+un frimeur|ein Angeber (ugs.)
+Qu'est-ce que vous avez contre lui ?|Was habt ihr gegen ihn?
+comprendre|verstehen
+On lui envoie un texto.|Wir schicken ihm eine SMS.
+envoyer|schicken
+un texto|eine SMS
+Ça ne te regarde pas.|Das geht dich nichts an.
+Je commence à comprendre.|Ich verstehe langsam.
+cette fois|dieses Mal; einmal
+tout|alles
+clair|klar
+Excuse-moi.|Entschuldigung.
+Quel frimeur !|So ein Angeber! (ugs.)
+Tu as mal compris.|Du hast das falsch verstanden.
+Je n'ai pas fait exprès.|Das war keine Absicht.
+une partie|eine Partie; ein Spiel
+le retard|die Verspätung
+Qu'est-ce que ça veut dire ?|Was heißt/bedeutet das?
+un dictionnaire|ein Wörterbuch
+un poème|ein Gedicht
+l'amitié|die Freundschaft`;
+const B2=`#Tiere
+un ours|ein Bär
+un vautour|ein Geier
+un loup|ein Wolf
+un bouquetin|ein Steinbock
+un chevreuil|ein Reh
+une marmotte|ein Murmeltier
+un cerf|ein Hirsch
+un renard|ein Fuchs
+un aigle|ein Adler
+un lièvre|ein Hase
+un sanglier|ein Wildschwein
+#Aktivitäten
+prêt|bereit; fertig
+une randonnée|eine Tour
+le parapente|Gleitschirmfliegen
+le ski|Skifahren
+le scooter des neiges|Schneemobilfahren
+une cascade|ein Wasserfall
+la glace|das Eis
+protéger|schützen
+la nature|die Natur
+j'aimerais|ich würde gern (etw. tun)
+découvrir|entdecken
+Je préfère aller à la montagne.|Ich gehe lieber in die Berge.
+#Motocross
+le circuit|die Strecke
+le motocross|Motocross
+un pilote|ein Pilot; hier: ein Motocrossfahrer
+pousser|schieben
+une moto|ein Motorrad
+la piste|die Piste; die Bahn
+essayer de faire qc|versuchen, etw. zu tun
+démarrer|starten
+facile|leicht
+freiner|bremsen
+le pied|der Fuß
+droit|rechts
+toucher|berühren
+le sol|der Boden
+un virage|eine Kurve
+sauter|springen
+une bosse|ein Buckel
+près de|nahe bei; neben
+l'arrivée|die Ankunft
+accélérer|beschleunigen
+enlever|ausziehen; abnehmen
+Quelle aventure !|Was für ein Abenteuer!
+une aventure|ein Abenteuer
+premier|der erste
+un stage|ein Kurs
+un mètre|ein Meter
+rouler|fahren
+#Rennen
+vite|schnell
+Tu as vu les motos ?|Hast du die Motorräder gesehen?
+terminer|beenden
+Elles racontent qu'elles ont commencé le motocross à 8 ans.|Sie erzählen, dass sie mit 8 Jahren mit dem Motocross angefangen haben.
+à 8 ans|mit 8 (Jahren); im Alter von 8 Jahren
+une compétition|ein Wettkampf
+être fasciné|fasziniert sein; gefesselt sein
+autre|anderer
+un stagiaire|ein Kursteilnehmer
+C'est à vous.|Ihr seid dran.
+un jeune|ein Jugendlicher
+aller chercher|holen
+le démarrage|das Starten; hier: der Startversuch
+avec eux|mit ihnen
+le départ|der Start
+monter sur|steigen auf
+arriver à|es schaffen, zu (tun)
+Ça commence bien !|Das fängt ja gut an!
+la concentration|die Konzentration
+plus vite|schneller
+il voit|er sieht
+Que faire ?|Was tun?
+l'équilibre|das Gleichgewicht
+sans problème|ohne Probleme
+faire une chute|stürzen
+une chute|ein Fall; ein Sturz
+rien de grave|nichts Schlimmes
+Tout s'est bien passé.|Alles ist gut gegangen.
+devoir|(tun) müssen
+quand|als (zeitlich)
+bêtement|dummerweise
+perdre|verlieren
+lâcher|loslassen
+#Unfall
+il lui demande|er fragt ihn/sie
+Qu'est-ce qui s'est passé ?|Was ist passiert?
+faire attention|aufpassen; Acht geben
+marcher|gehen; laufen
+le bras|der Arm
+l'épaule|die Schulter
+avoir mal à|Schmerzen haben (in/an)
+un hôpital|ein Krankenhaus
+plus de|mehr als
+un infirmier|ein Krankenpfleger
+une infirmière|eine Krankenschwester
+passer une radio|sich röntgen lassen
+un résultat|ein Ergebnis
+cassé|gebrochen
+un médecin|ein Arzt; eine Ärztin
+un plâtre|ein Gips; ein Gipsverband
+un accident|ein Unfall
+C'est trop bête comme accident.|So ein blöder Unfall.
+manquer|verpassen; versäumen
+Qu'est-ce qu'il te faut ?|Was brauchst du?
+un pyjama|ein Schlafanzug
+une trousse de toilette|ein Kulturbeutel
+un poster|ein Poster
+signer|unterschreiben
+même|sogar
+jusqu'à|bis
+une béquille|eine Krücke
+pour voir la compétition|um den Wettbewerb anzuschauen
+Comment ça s'est passé ?|Wie ist das passiert?
+#Körper & Arzt
+Je sais.|Ich weiß (es).
+la tête|der Kopf
+prendre un rendez-vous|einen Termin vereinbaren
+un sommet|ein Gipfel
+l'altitude|die Höhe
+Je n'ai pas de casque.|Ich habe keinen Helm.
+la main|die Hand
+le ventre|der Bauch
+la jambe|das Bein
+le genou|das Knie
+le doigt|der Finger
+le cou|der Hals
+le dos|der Rücken
+les yeux|die Augen
+le nez|die Nase
+la bouche|der Mund
+la gorge|die Kehle; der Hals
+le front|die Stirn
+la joue|die Wange
+une oreille|ein Ohr
+une dent|ein Zahn
+le menton|das Kinn
+le visage|das Gesicht
+les parties du corps|die Körperteile
+gauche|linker; linke; linkes
+un comprimé|eine Tablette
+par jour|pro Tag
+une ordonnance|ein Rezept (vom Arzt)
+une pharmacie|eine Apotheke
+un médicament|ein Medikament; ein Arzneimittel`;
+let sb='';B1.split('\n').forEach(l=>{if(l[0]==='#'){sb=l.slice(1);return}const p=l.split('|');V.push([p[0],p[1],'Thema 1',sb])});
+B2.split('\n').forEach(l=>{if(l[0]==='#'){sb=l.slice(1);return}const p=l.split('|');V.push([p[0],p[1],'Thema 2',sb])});
+const B3=`tout droit|geradeaus
+à gauche|nach links
+à droite|nach rechts
+le feu rouge|die Ampel
+le carrefour|die Kreuzung
+le rond-point|der Kreisverkehr
+le pont|die Brücke
+la place|der Platz
+au coin de la rue|an der Straßenecke
+au bout de la rue|am Ende der Straße
+traverser|überqueren
+tourner|abbiegen
+continuer|weitergehen; weiterfahren
+à côté de|neben
+en face de|gegenüber von
+loin de|weit weg von
+devant|vor
+derrière|hinter
+entre|zwischen
+le trottoir|der Gehweg
+le passage piéton|der Fußgängerüberweg
+l'arrêt de bus|die Bushaltestelle
+la poste|die Post
+la banque|die Bank
+la mairie|das Rathaus
+l'église|die Kirche
+le musée|das Museum
+la boulangerie|die Bäckerei
+le supermarché|der Supermarkt
+Pardon, où est la poste ?|Entschuldigung, wo ist die Post?
+Comment est-ce que je peux aller à la gare ?|Wie komme ich zum Bahnhof?
+C'est loin ?|Ist es weit?
+C'est près d'ici ?|Ist es in der Nähe?
+Allez tout droit.|Gehen Sie geradeaus.
+Tournez à gauche.|Biegen Sie links ab.
+Tournez à droite.|Biegen Sie rechts ab.
+Prenez la deuxième rue à droite.|Nehmen Sie die zweite Straße rechts.
+Allez jusqu'au rond-point.|Gehen Sie bis zum Kreisverkehr.
+Traversez le pont.|Überqueren Sie die Brücke.
+Vous ne pouvez pas le rater.|Sie können es nicht verfehlen.
+Je suis perdu.|Ich habe mich verirrt.
+Vous êtes ici.|Sie sind hier.`;
+const B4=`#Wegbeschreibung
+Pour aller à la gare, s'il vous plaît ?|Wie komme ich zum Bahnhof, bitte?
+aller tout droit|geradeaus gehen
+tourner à droite|nach rechts abbiegen
+tourner à gauche|nach links abbiegen
+prendre la deuxième rue à droite|die zweite Straße rechts nehmen
+en face de|gegenüber von
+vis-à-vis de|gegenüber von
+à droite de|rechts von
+à gauche de|links von
+arriver à|ankommen in; erreichen
+à côté de|neben
+le pont|die Brücke
+le feu|die Ampel
+#Orte in der Stadt
+l'hôtel de ville|das Rathaus
+la mairie|das Rathaus
+l'auberge de jeunesse|die Jugendherberge
+la banque|die Bank
+la poste|die Post
+la station de métro|die U-Bahn-Station
+le bureau de police|das Polizeirevier
+l'hôpital|das Krankenhaus
+la pharmacie|die Apotheke
+le parc|der Park
+les pompiers|die Feuerwehr
+le zoo|der Zoo
+l'arrêt de bus|die Bushaltestelle
+le centre commercial|das Einkaufszentrum
+le palais de justice|das Gericht
+le stade|das Stadion
+le théâtre|das Theater
+l'église|die Kirche
+la cathédrale|die Kathedrale
+le cinéma|das Kino
+le bar|die Bar
+le bistro|das Bistro
+le restaurant|das Restaurant
+le salon de thé|das Teehaus
+le collège|die Mittelschule (Collège)
+le lycée|das Gymnasium (Lycée)
+le musée|das Museum
+un arrondissement|ein Stadtbezirk
+un monument|ein Denkmal
+une place|ein Platz
+un château|ein Schloss
+un skatepark|ein Skatepark
+une patinoire|eine Eisbahn
+#Läden
+la librairie|die Buchhandlung
+le kiosque|der Kiosk
+le magasin|das Geschäft
+le magasin de vêtements|der Kleidungsladen
+le magasin de chaussures|der Schuhladen
+la bijouterie|der Juwelier
+le fleuriste|der Blumenladen
+la boulangerie|die Bäckerei
+la boucherie|die Metzgerei
+le supermarché|der Supermarkt
+le marché|der Markt
+#Sätze für unterwegs
+Pardon, je cherche la gare.|Entschuldigung, ich suche den Bahnhof.
+Ce n'est pas loin.|Das ist nicht weit.
+Est-ce qu'il y a aussi un supermarché près de la gare ?|Gibt es auch einen Supermarkt in der Nähe des Bahnhofs?
+Il est quelle heure ?|Wie viel Uhr ist es?
+Je dois me dépêcher.|Ich muss mich beeilen.
+Mon train va à Mannheim à dix heures.|Mein Zug nach Mannheim fährt um zehn Uhr ab.
+Bon voyage !|Gute Reise!
+Une bonne journée.|Einen schönen Tag.`;
+let sb3='';B4.split('\n').forEach(l=>{if(l[0]==='#'){sb3=l.slice(1);return}const p=l.split('|');V.push([p[0],p[1],'Weg',sb3])});
+const TITLES=['Touriste','Débutant','Étudiant','Parisien','Local','Poète','Légende'];
+const KEY='francais_rush_v1';
+let S={xp:0,best:0,m:{}};
+try{const x=JSON.parse(localStorage.getItem(KEY));if(x&&x.m)S=x}catch(e){}
+const $=id=>document.getElementById(id);
+let DBD=null,st2;
+const cs=s=>{const e=$('cloud');if(e)e.textContent=s};
+const flush=()=>{if(!DBD)return;clearTimeout(st2);try{DBD.set({xp:S.xp,best:S.best,m:JSON.stringify(S.m)}).then(()=>cs('Cloud-Speicher aktiv, gespeichert '+new Date().toLocaleTimeString('de-DE'))).catch(e=>cs('Cloud-Speicher Fehler: '+(e&&e.message||e)))}catch(e){cs('Cloud-Speicher Fehler: '+(e&&e.message||e))}};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+  if(DBD){clearTimeout(st2);st2=setTimeout(flush,300)}};
+let DIRONLY=false;let cat='Alle',sub='Alle',R=null,tmr=null,locked=false;
+
+function mastery(i){return S.m[V[i][0]]||0}
+function menu(){
+  const lv=Math.floor(S.xp/200)+1;
+  $('lv').textContent=lv;$('ttl').textContent=TITLES[Math.min(TITLES.length-1,lv-1)];
+  $('xp').textContent=S.xp;$('xpf').style.width=((S.xp%200)/2)+'%';
+  $('learned').textContent=V.filter((v,i)=>mastery(i)>=3).length;$('total').textContent=V.length;$('bs').textContent=S.best;
+  $('cats').innerHTML='';
+  ['Alle','Thema 1','Thema 2','Weg','Essen','Reise','Alltag','Sätze'].forEach(c=>{const b=document.createElement('button');b.className='chip'+(c===cat?' on':'');b.textContent=c;b.onclick=()=>{cat=c;sub='Alle';menu()};$('cats').appendChild(b)});
+  $('subs').innerHTML='';const ss=[...new Set(V.filter(v=>v[2]===cat&&v[3]).map(v=>v[3]))];
+  ss.length&&['Alle',...ss].forEach(c=>{const b=document.createElement('button');b.className='chip'+(c===sub?' on':'');b.textContent=c;b.onclick=()=>{sub=c;menu()};$('subs').appendChild(b)});
+  $('subsbox').classList.toggle('hide',!ss.length);
+  $('dirs').innerHTML='';[['Gemischt',false],['Nur Deutsch → Französisch',true]].forEach(([t,v])=>{const b=document.createElement('button');b.className='chip'+(DIRONLY===v?' on':'');b.textContent=t;b.onclick=()=>{DIRONLY=v;menu()};$('dirs').appendChild(b)});
+  show('menu');
+}
+function show(id){['menu','game','end','learn','mini'].forEach(x=>$(x).classList.toggle('hide',x!==id))}
+
+const norm=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[’‘`]/g,"'").replace(/œ/g,'oe').replace(/[?!.,]/g,'').replace(/\s+/g,' ').trim();
+const noArt=s=>s.replace(/^(le |la |l'|les )/i,'');
+let FV=null,LG=0;
+let UA=null;
+addEventListener('pointerdown',()=>{LG=Date.now();if(!UA){try{UA=new Audio('data:audio/wav;base64,UklGRkQDAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YSADAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgA==');UA.loop=true;UA.volume=0.02;const p=UA.play();if(p&&p.catch)p.catch(()=>{UA=null})}catch(e){UA=null}}},true);
+function tonMsg(s){$('tonmsg').textContent=s}
+function pickVoice(){try{const vs=speechSynthesis.getVoices();FV=vs.find(v=>/^fr[-_]FR/i.test(v.lang))||vs.find(v=>/^fr/i.test(v.lang))||null}catch(e){}}
+try{pickVoice();speechSynthesis.addEventListener('voiceschanged',pickVoice)}catch(e){}
+function speak(t){try{
+  const ss=window.speechSynthesis;
+  if(!ss||typeof SpeechSynthesisUtterance==='undefined'){if(Date.now()-LG<1500)tonMsg('Dieser Browser hat keine Sprachausgabe.');return}
+  ss.cancel();try{ss.resume()}catch(e){}
+  const u=new SpeechSynthesisUtterance(t);u.lang='fr-FR';if(FV)u.voice=FV;u.rate=.9;u.volume=1;
+  u.onstart=()=>tonMsg('');
+  u.onerror=e=>{if(Date.now()-LG<1500&&e.error!=='canceled'&&e.error!=='interrupted')tonMsg('Ton wird blockiert ('+(e.error||'unbekannt')+'). Prüf den Stumm-Schalter und die Lautstärke am iPhone.')};
+  setTimeout(()=>{try{ss.speak(u)}catch(e){}},60);
+}catch(e){}}
+const rnd=a=>a[Math.floor(Math.random()*a.length)];
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+
+function start(){
+  let pool=V.map((v,i)=>i).filter(i=>WEAK?(V[i][0] in S.m&&S.m[V[i][0]]<2):((cat==='Alle'||V[i][2]===cat)&&(sub==='Alle'||V[i][3]===sub)));if(!pool.length){WEAK=false;pool=V.map((v,i)=>i)}
+  R={pool,queue:[],n:0,total:15,hearts:3,streak:0,maxs:0,right:0,xp:0,miss:new Set(),cur:null};
+  show('game');next();
+}
+function pick(){
+  if(R.queue.length&&R.queue[0].in<=0)return R.queue.shift().i;
+  R.queue.forEach(q=>q.in--);
+  // bevorzuge schwache Wörter
+  const w=R.pool.map(i=>({i,w:4-Math.min(3,mastery(i))+Math.random()*2})).sort((a,b)=>b.w-a.w);
+  let c=w[Math.floor(Math.random()*Math.min(6,w.length))].i;
+  if(R.cur&&R.cur.i===c&&w.length>1)c=w[w.length>1?1:0].i;
+  return c;
+}
+function hud(){$('hearts').textContent='♥'.repeat(R.hearts)+'♡'.repeat(3-R.hearts);$('sk').textContent=R.streak>1?'Streak '+R.streak:'';$('pt').textContent=(R.n)+' / '+R.total}
+function next(){
+  if(R.hearts<=0||R.n>=R.total)return finish();
+  locked=false;const i=pick(),m=mastery(i);
+  const dr=Math.random();const type=DIRONLY?(m<2?'de2fr':'type'):m<1?(dr<.3?'fr2de':'de2fr'):m<2?(dr<.5?'de2fr':'type'):'type';
+  R.cur={i,type,t0:Date.now()};
+  hud();$('fb').textContent='';$('fb').className='';
+  $('opts').innerHTML='';$('ti').classList.add('hide');$('ok').classList.add('hide');$('ti').value='';
+  const v=V[i];
+  if(type==='fr2de'){
+    $('q').textContent='Was heißt das?';$('w').textContent=v[0];$('spk').classList.remove('hide');speak(v[0]);
+    options(i,1);
+  }else if(type==='de2fr'){
+    $('q').textContent='Wie sagt man auf Französisch?';$('w').textContent=v[1];$('spk').classList.add('hide');
+    options(i,0);
+  }else{
+    $('q').textContent='Tippe die französische Übersetzung';$('w').textContent=v[1];$('spk').classList.add('hide');
+    $('ti').classList.remove('hide');$('ok').classList.remove('hide');$('ti').focus();
+  }
+  timer(type==='type'?22:10);
+}
+function options(i,col){
+  const wrong=shuffle(V.map((v,k)=>k).filter(k=>k!==i&&V[k][2]===V[i][2]&&V[k][col]!==V[i][col])).slice(0,3);
+  const all=shuffle([i,...wrong]);
+  all.forEach(k=>{const b=document.createElement('button');b.className='opt';b.textContent=V[k][col];b.dataset.k=k;b.onclick=()=>answer(k===i,b);$('opts').appendChild(b)});
+}
+function timer(sec){
+  clearInterval(tmr);const t0=Date.now();const f=$('tmf');f.style.width='100%';f.style.background='var(--ok)';
+  tmr=setInterval(()=>{
+    const p=1-(Date.now()-t0)/(sec*1000);f.style.width=Math.max(0,p*100)+'%';
+    f.style.background=p<.3?'var(--rd)':p<.6?'#ffb000':'var(--ok)';
+    if(p<=0){clearInterval(tmr);if(!locked)answer(false,null,true)}
+  },60);
+}
+$('ok').onclick=()=>{if(locked)return;const v=V[R.cur.i][0],a=norm($('ti').value);answer(a.length>0&&(a===norm(v)||a===norm(noArt(v))))};
+$('ti').addEventListener('keydown',e=>{if(e.key==='Enter')$('ok').click()});
+$('spk').onclick=()=>speak(V[R.cur.i][0]);
+
+function answer(ok,btn,timeout){
+  if(locked)return;locked=true;clearInterval(tmr);
+  const i=R.cur.i,v=V[i];R.n++;
+  document.querySelectorAll('.opt').forEach(o=>{o.disabled=true;if(+o.dataset.k===i)o.classList.add('good')});
+  if(ok){
+    R.streak++;R.maxs=Math.max(R.maxs,R.streak);R.right++;
+    const g=10*(1+Math.floor(R.streak/5));R.xp+=g;
+    S.m[v[0]]=Math.min(3,mastery(i)+1);
+    $('fb').className='good';$('fb').textContent='Richtig! +'+g+' XP';$('box').classList.remove('pop');void $('box').offsetWidth;$('box').classList.add('pop');
+    speak(v[0]);
+  }else{
+    R.streak=0;R.hearts--;R.miss.add(i);
+    S.m[v[0]]=Math.max(0,mastery(i)-1);
+    R.queue.push({i,in:3});
+    if(btn)btn.classList.add('bad');
+    $('fb').className='bad';$('fb').textContent=(timeout?'Zu langsam. ':'Falsch. ')+'Richtig: '+v[0]+' = '+v[1];
+    $('box').classList.remove('shake');void $('box').offsetWidth;$('box').classList.add('shake');
+    speak(v[0]);
+  }
+  hud();save();
+  setTimeout(next,ok?900:2200);
+}
+function finish(){
+  clearInterval(tmr);
+  S.xp+=R.xp;S.best=Math.max(S.best,R.maxs);save();
+  const win=R.hearts>0;
+  $('et').textContent=win?'Runde geschafft':'Keine Herzen mehr';
+  $('es').textContent='+'+R.xp+' XP';
+  $('ed').textContent=R.right+' von '+R.n+' richtig. Bester Streak: '+R.maxs+'.';
+  $('miss').innerHTML='';
+  if(!R.miss.size)$('miss').textContent='Keine Fehler. Sauber.';
+  R.miss.forEach(i=>{const s=document.createElement('span');s.className='pill';s.textContent=V[i][0]+' = '+V[i][1];s.onclick=()=>speak(V[i][0]);$('miss').appendChild(s)});
+  show('end');
+}
+let WEAK=false;
+$('go').onclick=()=>{WEAK=false;start()};$('again').onclick=start;
+$('wk').onclick=()=>{const n=V.filter(v=>v[0] in S.m&&S.m[v[0]]<2).length;if(!n){$('wk').textContent='Noch keine Fehlerwörter. Spiel erst eine Runde.';setTimeout(()=>{$('wk').textContent='Fehlerwörter wiederholen'},2500);return}WEAK=true;start()};$('home').onclick=menu;
+$('rs').onclick=function(){
+  if(this.dataset.s!=='1'){this.dataset.s='1';this.textContent='Wirklich? Nochmal tippen';setTimeout(()=>{this.dataset.s='';this.textContent='Fortschritt zurücksetzen'},3000);return}
+  S={xp:0,best:0,m:{}};save();this.dataset.s='';this.textContent='Fortschritt zurücksetzen';menu();
+};
+// Lernen
+let LH=false,CP=[],ci=0;
+const lpool=()=>V.map((v,i)=>i).filter(i=>(cat==='Alle'||V[i][2]===cat)&&(sub==='Alle'||V[i][3]===sub));
+function lhead(){const p=lpool();$('lhead').textContent=(cat==='Alle'?'Alle Themen':cat+(sub!=='Alle'?' · '+sub:''))+' · '+p.length+' Einträge. Das Thema stellst du im Menü ein.'}
+function llist(){
+  lhead();const L=$('llist');L.innerHTML='';
+  lpool().forEach(i=>{
+    const d=document.createElement('div');d.className='card';d.style.cssText='margin-bottom:8px;padding:10px 12px;display:flex;justify-content:space-between;gap:10px;align-items:center';
+    const a=document.createElement('div');const f=document.createElement('b');f.textContent=V[i][0];
+    const g=document.createElement('div');g.style.cssText='color:var(--mut);font-size:14px';g.textContent=V[i][1];if(LH)g.style.visibility='hidden';
+    d.onclick=()=>{g.style.visibility=g.style.visibility==='hidden'?'visible':'hidden'};
+    a.append(f,g);
+    const b=document.createElement('button');b.className='chip';b.textContent='Hören';b.onclick=e=>{e.stopPropagation();speak(V[i][0])};
+    d.append(a,b);L.appendChild(d)});
+}
+function tab(t){
+  $('ltl').classList.toggle('on',t==='l');$('ltc').classList.toggle('on',t==='c');
+  $('llistbox').classList.toggle('hide',t!=='l');$('lcopy').classList.toggle('hide',t!=='c');
+  if(t==='l')llist();else{lhead();CP=shuffle(lpool());ci=0;cshow()}
+}
+function cshow(){
+  if(ci>=CP.length){$('cw').textContent='Fertig!';$('cg').textContent='Alle '+CP.length+' Einträge abgeschrieben.';$('cprog').textContent='';$('cti').classList.add('hide');$('cfb').textContent='';return}
+  const v=V[CP[ci]];$('cw').textContent=v[0];$('cg').textContent=v[1];$('cprog').textContent=(ci+1)+' / '+CP.length;
+  $('cti').classList.remove('hide');$('cti').value='';$('cfb').textContent='';$('cti').focus();speak(v[0]);
+}
+$('cti').addEventListener('input',()=>{
+  if(ci>=CP.length)return;const v=V[CP[ci]][0];
+  if(norm($('cti').value)===norm(v)){$('cfb').textContent='Richtig';ci++;setTimeout(cshow,450)}
+});
+$('cskip').onclick=()=>{if(ci<CP.length){ci++;cshow()}};
+$('cspk').onclick=()=>{if(ci<CP.length)speak(V[CP[ci]][0])};
+$('ltl').onclick=()=>tab('l');$('ltc').onclick=()=>tab('c');
+$('lhide').onclick=function(){LH=!LH;this.classList.toggle('on',LH);llist()};
+$('lback').onclick=menu;
+$('lern').onclick=()=>{show('learn');tab('l')};
+
+// Fortschritt in der Cloud (falls möglich)
+(async()=>{try{
+  const db=await (window.claude&&window.claude.use?window.claude.use:async()=>null)('db'),us=await (window.claude&&window.claude.use?window.claude.use:async()=>null)('user');
+  if(!db||!us){cs('Speichert auf diesem Gerät');return}
+  const id=await us.id();
+  const d=db.doc('data/users/'+id+'/progress');
+  const sn=await d.get();
+  if(sn.exists){
+    const x=sn.data();let m={};try{m=JSON.parse(x.m||'{}')}catch(e){}
+    if((x.xp||0)>=(S.xp||0)){S={xp:x.xp||0,best:x.best||0,m};try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+      if(!$('menu').classList.contains('hide'))menu()}
+  }else if(S.xp>0||Object.keys(S.m).length){await d.set({xp:S.xp,best:S.best,m:JSON.stringify(S.m)})}
+  DBD=d;cs('Cloud-Speicher aktiv');
+}catch(e){cs('Cloud-Speicher Fehler: '+(e&&e.message||e))}})();
+addEventListener('pagehide',flush);document.addEventListener('visibilitychange',()=>{if(document.hidden)flush()});
+
+// Mini-Spiele
+let MT=0;
+const elx=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e};
+const addxp=n=>{S.xp+=n;save()};
+function mini(t,s){MT++;show('mini');$('mt').textContent=t;$('ms').textContent=s||'';$('mb').innerHTML='';return $('mb')}
+$('mback').onclick=menu;
+
+function wordle(){
+  const L=V.map((v,i)=>i).filter(i=>{const w=noArt(V[i][0]);return /^[a-zàâäçéèêëîïôöùûüœ]+$/i.test(w)&&norm(w).length>=4&&norm(w).length<=7});
+  const i=rnd(L),ans=norm(noArt(V[i][0])),n=ans.length;
+  const b=mini('Wordle','Errate das französische Wort. Grün: richtig. Gelb: falscher Platz. Akzente sind egal.');
+  let tries=0,over=false;
+  b.appendChild(elx('div','card','Hinweis auf Deutsch: '+V[i][1]));
+  const grid=elx('div');grid.style.cssText='display:grid;gap:6px;margin-bottom:12px;justify-items:center';
+  const rows=[];
+  for(let r=0;r<6;r++){const row=elx('div');row.style.cssText='display:flex;gap:6px';const cs=[];for(let c=0;c<n;c++){const t=elx('div');t.style.cssText='width:44px;height:48px;border:2px solid var(--line);border-radius:10px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:22px;text-transform:uppercase';row.appendChild(t);cs.push(t)}grid.appendChild(row);rows.push(cs)}
+  b.appendChild(grid);
+  const inp=elx('input');inp.maxLength=n;inp.placeholder=n+' Buchstaben';inp.setAttribute('autocapitalize','off');inp.setAttribute('autocomplete','off');inp.setAttribute('autocorrect','off');inp.spellcheck=false;
+  inp.style.cssText='width:100%;font:inherit;font-size:20px;padding:14px;border-radius:14px;border:2px solid var(--line);background:var(--card);color:var(--tx)';
+  const btn=elx('button','big','Raten');
+  const msg=elx('div');msg.style.cssText='min-height:28px;margin-top:10px;font-weight:700';
+  const go=()=>{
+    const g=norm(inp.value).replace(/[^a-z]/g,'');
+    if(g.length!==n){msg.style.color='var(--rd)';msg.textContent='Das Wort hat '+n+' Buchstaben.';return}
+    msg.textContent='';const cs=rows[tries];const left={};
+    for(let k=0;k<n;k++)if(g[k]!==ans[k])left[ans[k]]=(left[ans[k]]||0)+1;
+    for(let k=0;k<n;k++){cs[k].textContent=g[k];let col='#3a4258';if(g[k]===ans[k])col='#1f8a4c';else if(left[g[k]]>0){left[g[k]]--;col='#b8860b'}cs[k].style.background=col;cs[k].style.borderColor=col}
+    tries++;inp.value='';
+    if(g===ans){over=true;addxp(30);msg.style.color='var(--ok)';msg.textContent='Richtig: '+V[i][0]+' = '+V[i][1]+'. +30 XP';speak(V[i][0]);btn.textContent='Neues Wort'}
+    else if(tries>=6){over=true;msg.style.color='var(--rd)';msg.textContent='Es war: '+V[i][0]+' = '+V[i][1];speak(V[i][0]);btn.textContent='Neues Wort'}
+  };
+  btn.onclick=()=>over?wordle():go();
+  inp.addEventListener('keydown',e=>{if(e.key==='Enter')btn.click()});
+  b.append(inp,btn,msg);
+}
+
+function memory(){
+  let P=shuffle(lpool().filter(i=>V[i][0].length<=22&&V[i][1].length<=26)).slice(0,8);
+  if(P.length<4)P=shuffle(V.map((v,i)=>i).filter(i=>V[i][0].length<=22&&V[i][1].length<=26)).slice(0,8);
+  const b=mini('Memory','Finde Französisch und Deutsch, die zusammengehören.');
+  const cards=shuffle(P.flatMap(i=>[{i,s:0},{i,s:1}]));
+  let open=[],found=0,moves=0;
+  const info=elx('div','sub','Züge: 0');b.appendChild(info);
+  const g=elx('div');g.style.cssText='display:grid;grid-template-columns:repeat(4,1fr);gap:8px';b.appendChild(g);
+  cards.forEach(c=>{
+    const e=elx('button',null,'?');e.style.cssText='min-height:80px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--tx);font:inherit;font-size:12px;padding:4px;word-break:break-word';
+    e.onclick=()=>{
+      if(open.length>=2||e.dataset.d||open.includes(e))return;
+      e.textContent=V[c.i][c.s?1:0];e.style.background='#22305a';if(!c.s)speak(V[c.i][0]);open.push(e);e._c=c;
+      if(open.length===2){
+        moves++;info.textContent='Züge: '+moves;const [a,d]=open;
+        if(a._c.i===d._c.i&&a._c.s!==d._c.s){[a,d].forEach(x=>{x.dataset.d=1;x.style.background='#12301f';x.style.borderColor='var(--ok)'});open=[];found++;if(found===P.length){info.textContent='Geschafft in '+moves+' Zügen. +20 XP';addxp(20)}}
+        else setTimeout(()=>{[a,d].forEach(x=>{x.textContent='?';x.style.background='var(--card)'});open=[]},900);
+      }
+    };
+    g.appendChild(e);
+  });
+  const again=elx('button','big alt','Neu mischen');again.style.color='var(--tx)';again.onclick=memory;b.appendChild(again);
+}
+
+function cloze(){
+  const ok1=i=>V[i][0].trim().split(/\s+/).length>=3;
+  let L=lpool().filter(ok1);if(L.length<4)L=V.map((v,i)=>i).filter(ok1);
+  const Q=shuffle(L).slice(0,10);let n=0,ok=0;
+  const b=mini('Lückentext','Welches Wort fehlt?');const tok=MT;
+  const cl=w=>w.replace(/[?!.,;:«»]/g,'');
+  const step=()=>{
+    if(tok!==MT)return;
+    b.innerHTML='';
+    if(n>=Q.length){b.appendChild(elx('div','sc',ok+' / '+Q.length));b.appendChild(elx('div','sub','+'+ok*5+' XP'));addxp(ok*5);const a=elx('button','big','Nochmal');a.onclick=cloze;b.appendChild(a);return}
+    const i=Q[n],ws=V[i][0].trim().split(/\s+/);
+    let ks=ws.map((w,k)=>k).filter(k=>cl(ws[k]).length>=3);if(!ks.length)ks=[ws.length-1];
+    const k=rnd(ks),ans=cl(ws[k]);
+    const sent=ws.map((w,j)=>j===k?w.replace(ans,'_____'):w).join(' ');
+    const p2=[...new Set(V.filter(v=>v[2]===V[i][2]).flatMap(v=>v[0].split(/\s+/).map(cl)).filter(w=>w.length>=3&&norm(w)!==norm(ans)))];
+    const opts=shuffle([ans,...shuffle(p2).slice(0,3)]);
+    const c=elx('div','card');c.appendChild(elx('div','sub',(n+1)+' / '+Q.length));
+    const s=elx('div',null,sent);s.style.cssText='font-size:24px;font-weight:800;line-height:1.25;margin:6px 0';c.appendChild(s);
+    c.appendChild(elx('div','sub',V[i][1]));
+    let done=false;
+    opts.forEach(o=>{const e=elx('button','opt',o);e.onclick=()=>{if(done)return;done=true;const r=o===ans;if(r)ok++;e.classList.add(r?'good':'bad');if(!r)[...c.querySelectorAll('.opt')].forEach(x=>{if(x.textContent===ans)x.classList.add('good')});speak(V[i][0]);n++;setTimeout(step,r?1200:2400)};c.appendChild(e)});
+    b.appendChild(c);
+  };
+  step();
+}
+$('bkget').onclick=()=>{const c=btoa(unescape(encodeURIComponent(JSON.stringify(S))));$('bk').value=c;$('bk').select();const m='Code erzeugt. Halte das Feld gedrückt, wähle Alles auswählen und dann Kopieren.';try{navigator.clipboard.writeText(c).then(()=>{$('bkm').textContent='Code erzeugt und kopiert.'}).catch(()=>{$('bkm').textContent=m})}catch(e){$('bkm').textContent=m}};
+$('bkset').onclick=()=>{try{const x=JSON.parse(decodeURIComponent(escape(atob($('bk').value.trim()))));if(!x||typeof x.m!=='object')throw 0;S={xp:+x.xp||0,best:+x.best||0,m:x.m};save();menu();$('bkm').textContent='Stand geladen.'}catch(e){$('bkm').textContent='Der Code passt nicht.'}};
+$('bwordle').onclick=wordle;$('bmem').onclick=memory;$('bclz').onclick=cloze;
+menu();
+</script>
+</body>
+</html>

@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Gym Clicker</title>
+<meta name="claude:search" content="Ein Idle-Clicker im Stil von Cookie Clicker: Man tippt auf eine große Hantel, sammelt Gains und kauft damit Proteinshakes, Trainingspartner und ganze Fitnessstudios, die automatisch weiter trainieren. Dunkles Layout mit orangen Akzenten, gespeichert wird im Browser.">
+<style>
+:root{--bg:#12141a;--card:#1d212b;--line:#2c3240;--tx:#f1f3f7;--mut:#8b93a5;--ac:#ff7a1a;--ok:#3ddc84}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--tx);font-family:system-ui,sans-serif;-webkit-user-select:none;user-select:none;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+body{max-width:520px;margin:0 auto;padding:12px 12px 40px}
+h1{font-size:15px;letter-spacing:.14em;text-transform:uppercase;color:var(--mut);margin:4px 0 0;font-weight:600}
+#score{font-size:42px;font-weight:800;margin:2px 0 0;font-variant-numeric:tabular-nums}
+#rate{color:var(--mut);font-size:14px;margin-bottom:6px}
+#rank{display:inline-block;background:var(--card);border:1px solid var(--line);border-radius:99px;padding:4px 12px;font-size:13px;color:var(--ac);font-weight:600}
+#stage{position:relative;height:250px;display:flex;align-items:center;justify-content:center}
+#btn{width:210px;height:210px;border-radius:50%;border:0;background:radial-gradient(circle at 35% 30%,#ff9a45,#d9540a 70%);box-shadow:0 10px 0 #8f3606,0 18px 40px rgba(255,122,26,.25);cursor:pointer;transition:transform .05s,box-shadow .05s;padding:0}
+#btn:active,#btn.p{transform:translateY(8px);box-shadow:0 2px 0 #8f3606,0 8px 20px rgba(255,122,26,.2)}
+#btn svg{width:150px;height:150px;pointer-events:none}
+.fl{position:absolute;pointer-events:none;font-weight:800;color:#fff;text-shadow:0 2px 6px #000;animation:up .9s ease-out forwards}
+@keyframes up{to{transform:translateY(-90px);opacity:0}}
+h2{font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--mut);margin:18px 0 8px}
+.it{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px;color:var(--tx);font:inherit;cursor:pointer}
+.it.no{opacity:.45}
+.it.ok{border-color:var(--ok)}
+.it b{display:block;font-size:15px}
+.it small{color:var(--mut);font-size:12px}
+.it .c{margin-left:auto;text-align:right;font-weight:700;font-size:14px;white-space:nowrap}
+.it .n{font-size:22px;font-weight:800;color:var(--ac);min-width:34px;text-align:center}
+#foot{display:flex;justify-content:space-between;align-items:center;margin-top:18px;color:var(--mut);font-size:12px}
+#foot button{background:none;border:1px solid var(--line);border-radius:8px;color:var(--mut);padding:6px 10px;font:inherit}
+html{background:radial-gradient(ellipse at 50% 0%,var(--glow,#4a1f08) 0%,#12141a 62%) fixed;transition:background 1s}
+body{background:transparent}
+#fx{position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:-1}
+#btn{animation:idle 2.2s ease-in-out infinite}
+@keyframes idle{50%{transform:scale(1.035)}}
+#btn:active{animation:none}
+.gold{position:fixed;z-index:5;width:78px;height:78px;border-radius:50%;border:0;background:radial-gradient(circle at 35% 30%,#fff6b0,#ffc400 65%,#b88200);box-shadow:0 0 30px #ffd84a,0 0 70px #ffb300;font-weight:800;color:#5a3b00;font-size:12px;animation:pls .5s infinite alternate}
+@keyframes pls{to{transform:scale(1.14) rotate(6deg)}}
+#bar{height:7px;background:var(--line);border-radius:9px;margin:10px 0 0;overflow:hidden}
+#barfill{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--ac),#ffd84a);transition:width .25s}
+#boost{color:#ffd84a;font-weight:700;font-size:14px;height:20px;margin-top:4px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="fx"></canvas>
+<h1>Gym Clicker</h1>
+<div id="score">0</div>
+<div id="rate">0 Gains pro Sekunde</div>
+<span id="rank">Couch-Potato</span>
+<div id="bar"><i id="barfill"></i></div>
+<div id="boost"></div>
+<div id="stage">
+  <button id="btn" aria-label="Trainieren">
+    <svg viewBox="0 0 100 100"><g fill="#fff"><rect x="6" y="30" width="12" height="40" rx="3"/><rect x="20" y="22" width="12" height="56" rx="3"/><rect x="32" y="45" width="36" height="10" rx="3"/><rect x="68" y="22" width="12" height="56" rx="3"/><rect x="82" y="30" width="12" height="40" rx="3"/></g></svg>
+  </button>
+</div>
+<h2>Training</h2>
+<div id="ups"></div>
+<h2>Einrichtung</h2>
+<div id="bld"></div>
+<div class="it" style="display:block;margin-top:18px;cursor:default"><b>Sicherungscode</b><small>Falls das Speichern nicht klappt: Code erzeugen, kopieren und in Notizen speichern. Später hier einfügen und laden.</small><textarea id="bk" rows="3" style="width:100%;margin-top:8px;font:inherit;font-size:14px;padding:10px;border-radius:10px;border:1px solid var(--line);background:#12141a;color:var(--tx);-webkit-user-select:text;user-select:text"></textarea><div style="display:flex;gap:8px;margin-top:8px"><button id="bkget" style="background:none;border:1px solid var(--line);border-radius:8px;color:var(--tx);padding:8px 12px;font:inherit">Code erzeugen</button><button id="bkset" style="background:none;border:1px solid var(--line);border-radius:8px;color:var(--tx);padding:8px 12px;font:inherit">Code laden</button></div><small id="bkm" style="display:block;margin-top:8px"></small></div>
+<div id="cloud" style="color:var(--mut);font-size:12px;margin-top:14px">Cloud-Speicher: verbinde …</div>
+<div id="foot"><span id="stat"></span><button id="reset">Zurücksetzen</button></div>
+
+<script>
+const B=[
+ {n:'Proteinshake',d:'Schmeckt nach Kreide, wirkt trotzdem.',c:15,r:0.2},
+ {n:'Hantelbank',d:'Läuft nie von allein, hier aber schon.',c:100,r:1},
+ {n:'Trainingspartner',d:'Sagt "Letzte Wiederholung" und lügt.',c:550,r:5},
+ {n:'Kreatin',d:'Wasser in den Muskeln. Und im Glas.',c:3200,r:26},
+ {n:'Eigenes Gym',d:'Du bist jetzt Chef. Und putzt trotzdem.',c:16000,r:130},
+ {n:'Personal-Trainer-Armee',d:'Brüllen in Formation.',c:100000,r:700},
+ {n:'Fitnessketten-Imperium',d:'Jede Stadt hat eins.',c:1200000,r:4200},
+ {n:'Mr. Olympia',d:'Sein Frühstück hat mehr Kalorien als dein Monat.',c:15000000,r:28000}
+];
+const U=[
+ {n:'Handschuhe',d:'Klick x2',c:100,m:2},
+ {n:'Zuggurte',d:'Klick x2',c:1000,m:2},
+ {n:'Pre-Workout',d:'Klick x2',c:12000,m:2},
+ {n:'Anabole Ernährung',d:'Klick x2',c:150000,m:2},
+ {n:'Genetik-Lotto',d:'Klick x3',c:2000000,m:3},
+ {n:'Gym-Playlist',d:'Alles passiv +25%',c:5000,p:1.25},
+ {n:'Schlafen wie ein Profi',d:'Alles passiv +25%',c:80000,p:1.25},
+ {n:'Sponsor-Deal',d:'Alles passiv +50%',c:1500000,p:1.5}
+];
+const RANKS=[[0,'Couch-Potato'],[100,'Gelegenheits-Gänger'],[2000,'Stammkunde'],[30000,'Gym-Bro'],[400000,'Bodybuilder'],[6000000,'Lokale Legende'],[80000000,'Mr. Olympia']];
+const KEY='gymclicker_v1';
+let S={g:0,tot:0,clicks:0,own:B.map(()=>0),up:U.map(()=>false),t:Date.now()};
+try{const x=JSON.parse(localStorage.getItem(KEY));if(x&&x.own&&x.own.length===B.length&&x.up&&x.up.length===U.length)S=x}catch(e){}
+
+const $=id=>document.getElementById(id);
+const fmt=n=>{if(n<1000)return n<10?n.toFixed(1).replace(/\.0$/,''):Math.floor(n)+'';const s=['','Tsd','Mio','Mrd','Bio'];let i=0;while(n>=1000&&i<4){n/=1000;i++}return n.toFixed(n<10?2:n<100?1:0)+' '+s[i]};
+const cost=(i)=>Math.ceil(B[i].c*Math.pow(1.15,S.own[i]));
+let boostUntil=0;const bm=()=>Date.now()<boostUntil?7:1;
+const clickPow=()=>bm()*U.reduce((a,u,i)=>a*(S.up[i]&&u.m?u.m:1),1)*(1+S.own.reduce((a,b)=>a+b,0)*0.02);
+const passMult=()=>bm()*U.reduce((a,u,i)=>a*(S.up[i]&&u.p?u.p:1),1);
+const rate=()=>B.reduce((a,b,i)=>a+b.r*S.own[i],0)*passMult();
+
+function build(){
+  $('ups').innerHTML='';$('bld').innerHTML='';
+  U.forEach((u,i)=>{
+    const b=document.createElement('button');b.className='it';b.id='u'+i;
+    b.innerHTML='<div><b>'+u.n+'</b><small>'+u.d+'</small></div><div class="c" id="uc'+i+'"></div>';
+    b.onclick=()=>{if(!S.up[i]&&S.g>=u.c){S.g-=u.c;S.up[i]=true;save();render()}};
+    $('ups').appendChild(b);
+  });
+  B.forEach((x,i)=>{
+    const b=document.createElement('button');b.className='it';b.id='b'+i;
+    b.innerHTML='<div class="n" id="bn'+i+'"></div><div><b>'+x.n+'</b><small>'+x.d+'</small></div><div class="c" id="bc'+i+'"></div>';
+    b.onclick=()=>{const c=cost(i);if(S.g>=c){S.g-=c;S.own[i]++;save();render()}};
+    $('bld').appendChild(b);
+  });
+}
+function render(){
+  $('score').textContent=fmt(S.g);
+  const r=rate();$('rate').textContent=fmt(r)+' Gains pro Sekunde';
+  let rk=RANKS[0][1];for(const [t,n] of RANKS)if(S.tot>=t)rk=n;$('rank').textContent=rk;
+  U.forEach((u,i)=>{
+    const el=$('u'+i);
+    el.style.display=S.up[i]?'none':'';
+    el.className='it '+(S.g>=u.c?'ok':'no');
+    $('uc'+i).textContent=fmt(u.c);
+  });
+  B.forEach((x,i)=>{
+    const c=cost(i);
+    $('b'+i).className='it '+(S.g>=c?'ok':'no');
+    $('bn'+i).textContent=S.own[i];
+    $('bc'+i).textContent=fmt(c);
+  });
+  $('stat').textContent='Klicks: '+S.clicks+'  |  Pro Klick: '+fmt(clickPow());
+}
+let DBD=null,lastDb=0,dbT=null;
+function dbSave(){if(!DBD)return;const n=Date.now();if(n-lastDb<2000){if(!dbT)dbT=setTimeout(()=>{dbT=null;dbSave()},2000-(n-lastDb));return}lastDb=n;try{DBD.set({s:JSON.stringify(S)}).then(()=>cs('Cloud-Speicher aktiv, gespeichert '+new Date().toLocaleTimeString('de-DE'))).catch(e=>cs('Cloud-Speicher Fehler: '+(e&&e.message||e)))}catch(e){cs('Cloud-Speicher Fehler: '+(e&&e.message||e))}}
+function cs(s){const e=$('cloud');if(e)e.textContent=s}
+function save(){S.t=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}dbSave()}
+function float(txt,x,y){
+  const f=document.createElement('div');f.className='fl';f.textContent=txt;
+  f.style.left=(x-14)+'px';f.style.top=(y-20)+'px';$('stage').appendChild(f);setTimeout(()=>f.remove(),900);
+}
+function hit(e){
+  e.preventDefault();
+  const p=clickPow();S.g+=p;S.tot+=p;S.clicks++;
+  const rc=$('stage').getBoundingClientRect();
+  const cx=(e.clientX!==undefined?e.clientX:rc.left+rc.width/2),cy=(e.clientY!==undefined?e.clientY:rc.top+rc.height/2);
+  float('+'+fmt(p),cx-rc.left+(Math.random()*40-20),cy-rc.top);burst(cx,cy);
+  render();
+}
+$('btn').addEventListener('pointerdown',hit);
+$('btn').addEventListener('keydown',e=>{if(e.code==='Space'||e.code==='Enter'){hit({preventDefault(){},clientX:undefined});}});
+$('reset').onclick=function(){
+  if(this.dataset.s!=='1'){this.dataset.s='1';this.textContent='Wirklich? Nochmal tippen';setTimeout(()=>{this.dataset.s='';this.textContent='Zurücksetzen'},3000);return}
+  S={g:0,tot:0,clicks:0,own:B.map(()=>0),up:U.map(()=>false),t:Date.now()};save();render();this.dataset.s='';this.textContent='Zurücksetzen';
+};
+// offline progress (max 1h at 50%)
+{const away=Math.min((Date.now()-S.t)/1000,3600);const gain=rate()*away*0.5;if(gain>1){S.g+=gain;S.tot+=gain}}
+const fx=$('fx'),fc=fx.getContext('2d');let FW,FH,PT=[];
+function fxfit(){FW=fx.width=innerWidth;FH=fx.height=innerHeight}addEventListener('resize',fxfit);fxfit();
+function burst(x,y){for(let i=0;i<8;i++){const a=Math.random()*6.28,s=2+Math.random()*5;PT.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-3,l:1,c:Math.random()<.5?'#ff7a1a':'#ffd84a',r:2+Math.random()*3})}}
+(function f(){fc.clearRect(0,0,FW,FH);
+ if(Math.random()<0.3)PT.push({x:Math.random()*FW,y:FH+10,vx:(Math.random()-.5)*.6,vy:-1-Math.random()*1.5,l:1.4,c:'#ff7a1a',r:1+Math.random()*2.2,amb:1});
+ PT=PT.filter(p=>p.l>0);
+ for(const p of PT){p.x+=p.vx;p.y+=p.vy;if(!p.amb)p.vy+=.25;p.l-=p.amb?.004:.03;fc.globalAlpha=Math.max(0,Math.min(1,p.l));fc.fillStyle=p.c;fc.beginPath();fc.arc(p.x,p.y,p.r,0,7);fc.fill()}
+ fc.globalAlpha=1;requestAnimationFrame(f)})();
+function gold(){
+ const g=document.createElement('button');g.className='gold';g.textContent='BOOST';
+ g.style.left=(16+Math.random()*(innerWidth-110))+'px';g.style.top=(130+Math.random()*(innerHeight-290))+'px';
+ const kill=setTimeout(()=>g.remove(),9000);
+ g.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();clearTimeout(kill);g.remove();
+  if(Math.random()<.5){boostUntil=Date.now()+20000}else{const b=Math.max(rate()*60,clickPow()*50);S.g+=b;S.tot+=b;float2('+'+fmt(b))}
+  for(let i=0;i<5;i++)burst(e.clientX,e.clientY);render()});
+ document.body.appendChild(g);
+}
+function float2(t){const f=$('boost');f.textContent='Bonus '+t+' Gains!';setTimeout(()=>{if(Date.now()>=boostUntil)f.textContent=''},2500)}
+(function sch(){setTimeout(()=>{gold();sch()},25000+Math.random()*30000)})();
+setTimeout(gold,8000);
+const GL=['#3a1d0b','#4a1f08','#5a1a0a','#6a1408','#7a0f1a','#5a1260','#143a7a'];
+build();render();
+let last=performance.now(),acc=0;
+setInterval(()=>{
+  const n=performance.now(),dt=(n-last)/1000;last=n;
+  const r=rate()*dt;if(r>0){S.g+=r;S.tot+=r}
+  acc+=dt;if(acc>3){acc=0;save()}
+  $('score').textContent=fmt(S.g);
+  {const bl=boostUntil-Date.now();if(bl>0)$('boost').textContent='Protein-Boost x7: '+Math.ceil(bl/1000)+' s';else if($('boost').textContent.startsWith('Protein'))$('boost').textContent='';
+ const ni=RANKS.findIndex(r=>S.tot<r[0]);let pr=1;if(ni>0){const a=RANKS[ni-1][0],b2=RANKS[ni][0];pr=(S.tot-a)/(b2-a)}
+ $('barfill').style.width=(pr*100)+'%';
+ document.documentElement.style.setProperty('--glow',GL[Math.min(GL.length-1,ni===-1?RANKS.length-1:Math.max(0,ni-1))]);}
+  B.forEach((x,i)=>{const ok=S.g>=cost(i);const el=$('b'+i);const want='it '+(ok?'ok':'no');if(el.className!==want)el.className=want});
+  U.forEach((u,i)=>{if(!S.up[i]){const el=$('u'+i);const want='it '+(S.g>=u.c?'ok':'no');if(el.className!==want)el.className=want}});
+  let rk=RANKS[0][1];for(const [t,nn] of RANKS)if(S.tot>=t)rk=nn;if($('rank').textContent!==rk)$('rank').textContent=rk;
+},100);
+addEventListener('pagehide',()=>{save();lastDb=0;dbSave()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){save();lastDb=0;dbSave()}});
+$('bkget').onclick=()=>{save();const c=btoa(unescape(encodeURIComponent(JSON.stringify(S))));$('bk').value=c;$('bk').select();const m='Code erzeugt. Halte das Feld gedrückt, wähle Alles auswählen und dann Kopieren.';try{navigator.clipboard.writeText(c).then(()=>{$('bkm').textContent='Code erzeugt und kopiert.'}).catch(()=>{$('bkm').textContent=m})}catch(e){$('bkm').textContent=m}};
+$('bkset').onclick=()=>{try{const x=JSON.parse(decodeURIComponent(escape(atob($('bk').value.trim()))));if(!x||!x.own||x.own.length!==B.length||!x.up||x.up.length!==U.length)throw 0;S=x;save();render();$('bkm').textContent='Stand geladen.'}catch(e){$('bkm').textContent='Der Code passt nicht.'}};
+(async()=>{try{
+  const db=await (window.claude&&window.claude.use?window.claude.use:async()=>null)('db'),us=await (window.claude&&window.claude.use?window.claude.use:async()=>null)('user');
+  if(!db||!us){cs('Speichert auf diesem Gerät');return}
+  const id=await us.id();
+  const d=db.doc('data/users/'+id+'/progress');
+  const sn=await d.get();
+  if(sn.exists){
+    let x=null;try{x=JSON.parse(sn.data().s)}catch(e){}
+    if(x&&x.own&&x.own.length===B.length&&x.up&&x.up.length===U.length&&(x.tot||0)>(S.tot||0)){
+      S=x;const away=Math.min((Date.now()-S.t)/1000,3600);const gain=rate()*away*0.5;if(gain>1){S.g+=gain;S.tot+=gain}
+      try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+      render();
+    }
+  }
+  DBD=d;cs('Cloud-Speicher aktiv');
+  if(!sn.exists&&S.tot>0){lastDb=0;dbSave()}
+}catch(e){cs('Cloud-Speicher Fehler: '+(e&&e.message||e))}})();
+</script>
+</body>
+</html>
