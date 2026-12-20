@@ -76,7 +76,13 @@ const B=[
  {n:'Eigenes Gym',d:'Du bist jetzt Chef. Und putzt trotzdem.',c:16000,r:130},
  {n:'Personal-Trainer-Armee',d:'Brüllen in Formation.',c:100000,r:700},
  {n:'Fitnessketten-Imperium',d:'Jede Stadt hat eins.',c:1200000,r:4200},
- {n:'Mr. Olympia',d:'Sein Frühstück hat mehr Kalorien als dein Monat.',c:15000000,r:28000}
+ {n:'Mr. Olympia',d:'Sein Frühstück hat mehr Kalorien als dein Monat.',c:15000000,r:28000},
+ {n:'Supplement-Marke',d:'Dein Gesicht ist auf jeder Dose.',c:200000000,r:190000},
+ {n:'Gym-Weltkette',d:'Auf jedem Kontinent riecht es nach Magnesium.',c:3000000000,r:1300000},
+ {n:'Zeitmaschine zum Beintag',d:'Du trainierst gestern. Und morgen.',c:50000000000,r:9000000},
+ {n:'Mond-Gym',d:'Keine Schwerkraft, trotzdem schwer.',c:800000000000,r:65000000},
+ {n:'Parallel-Universum-Ich',d:'Eine andere Version von dir trainiert mit.',c:14000000000000,r:500000000},
+ {n:'Gott des Eisens',d:'Die Hantel hebt dich.',c:300000000000000,r:4500000000}
 ];
 const U=[
  {n:'Handschuhe',d:'Klick x2',c:100,m:2},
@@ -86,15 +92,20 @@ const U=[
  {n:'Genetik-Lotto',d:'Klick x3',c:2000000,m:3},
  {n:'Gym-Playlist',d:'Alles passiv +25%',c:5000,p:1.25},
  {n:'Schlafen wie ein Profi',d:'Alles passiv +25%',c:80000,p:1.25},
- {n:'Sponsor-Deal',d:'Alles passiv +50%',c:1500000,p:1.5}
+ {n:'Sponsor-Deal',d:'Alles passiv +50%',c:1500000,p:1.5},
+ {n:'Kybernetische Arme',d:'Klick x3',c:500000000,m:3},
+ {n:'Influencer-Kooperation',d:'Alles passiv +50%',c:3000000000,p:1.5},
+ {n:'Übermensch-Training',d:'Klick x5',c:50000000000,m:5},
+ {n:'Weltweiter Werbedeal',d:'Alles passiv x2',c:100000000000,p:2},
+ {n:'Mond-Verträge',d:'Alles passiv x2',c:5000000000000,p:2}
 ];
-const RANKS=[[0,'Couch-Potato'],[100,'Gelegenheits-Gänger'],[2000,'Stammkunde'],[30000,'Gym-Bro'],[400000,'Bodybuilder'],[6000000,'Lokale Legende'],[80000000,'Mr. Olympia']];
+const RANKS=[[0,'Couch-Potato'],[100,'Gelegenheits-Gänger'],[2000,'Stammkunde'],[30000,'Gym-Bro'],[400000,'Bodybuilder'],[6000000,'Lokale Legende'],[80000000,'Mr. Olympia'],[1000000000,'Fitness-Influencer'],[20000000000,'Weltstar'],[500000000000,'Halbgott'],[10000000000000,'Titan'],[300000000000000,'Gott des Eisens']];
 const KEY='gymclicker_v1';
 let S={g:0,tot:0,clicks:0,own:B.map(()=>0),up:U.map(()=>false),t:Date.now()};
-try{const x=JSON.parse(localStorage.getItem(KEY));if(x&&x.own&&x.own.length===B.length&&x.up&&x.up.length===U.length)S=x}catch(e){}
+try{const x=JSON.parse(localStorage.getItem(KEY));if(x&&x.own&&x.up){while(x.own.length<B.length)x.own.push(0);while(x.up.length<U.length)x.up.push(false);if(x.own.length===B.length&&x.up.length===U.length)S=x}}catch(e){}
 
 const $=id=>document.getElementById(id);
-const fmt=n=>{if(n<1000)return n<10?n.toFixed(1).replace(/\.0$/,''):Math.floor(n)+'';const s=['','Tsd','Mio','Mrd','Bio'];let i=0;while(n>=1000&&i<4){n/=1000;i++}return n.toFixed(n<10?2:n<100?1:0)+' '+s[i]};
+const fmt=n=>{if(n<1000)return n<10?n.toFixed(1).replace(/\.0$/,''):Math.floor(n)+'';const s=['','Tsd','Mio','Mrd','Bio','Brd','Trl'];let i=0;while(n>=1000&&i<6){n/=1000;i++}return n.toFixed(n<10?2:n<100?1:0)+' '+s[i]};
 const cost=(i)=>Math.ceil(B[i].c*Math.pow(1.15,S.own[i]));
 let boostUntil=0;const bm=()=>Date.now()<boostUntil?7:1;
 const clickPow=()=>bm()*U.reduce((a,u,i)=>a*(S.up[i]&&u.m?u.m:1),1)*(1+S.own.reduce((a,b)=>a+b,0)*0.02);
@@ -178,7 +189,7 @@ function gold(){
 function float2(t){const f=$('boost');f.textContent='Bonus '+t+' Gains!';setTimeout(()=>{if(Date.now()>=boostUntil)f.textContent=''},2500)}
 (function sch(){setTimeout(()=>{gold();sch()},25000+Math.random()*30000)})();
 setTimeout(gold,8000);
-const GL=['#3a1d0b','#4a1f08','#5a1a0a','#6a1408','#7a0f1a','#5a1260','#143a7a'];
+const GL=['#3a1d0b','#4a1f08','#5a1a0a','#6a1408','#7a0f1a','#5a1260','#143a7a','#1a1f6a','#0f4f5a','#2a5a1a','#6a5a0a','#6a0a4a'];
 build();render();
 let last=performance.now(),acc=0;
 setInterval(()=>{
@@ -197,7 +208,7 @@ setInterval(()=>{
 addEventListener('pagehide',()=>{save();lastDb=0;dbSave()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){save();lastDb=0;dbSave()}});
 $('bkget').onclick=()=>{save();const c=btoa(unescape(encodeURIComponent(JSON.stringify(S))));$('bk').value=c;$('bk').select();const m='Code erzeugt. Halte das Feld gedrückt, wähle Alles auswählen und dann Kopieren.';try{navigator.clipboard.writeText(c).then(()=>{$('bkm').textContent='Code erzeugt und kopiert.'}).catch(()=>{$('bkm').textContent=m})}catch(e){$('bkm').textContent=m}};
-$('bkset').onclick=()=>{try{const x=JSON.parse(decodeURIComponent(escape(atob($('bk').value.trim()))));if(!x||!x.own||x.own.length!==B.length||!x.up||x.up.length!==U.length)throw 0;S=x;save();render();$('bkm').textContent='Stand geladen.'}catch(e){$('bkm').textContent='Der Code passt nicht.'}};
+$('bkset').onclick=()=>{try{const x=JSON.parse(decodeURIComponent(escape(atob($('bk').value.trim()))));if(!x||!x.own||!x.up)throw 0;while(x.own.length<B.length)x.own.push(0);while(x.up.length<U.length)x.up.push(false);if(x.own.length!==B.length||x.up.length!==U.length)throw 0;S=x;save();render();$('bkm').textContent='Stand geladen.'}catch(e){$('bkm').textContent='Der Code passt nicht.'}};
 (async()=>{try{
   const db=await (window.claude&&window.claude.use?window.claude.use:async()=>null)('db'),us=await (window.claude&&window.claude.use?window.claude.use:async()=>null)('user');
   if(!db||!us){cs('Speichert auf diesem Gerät');return}
